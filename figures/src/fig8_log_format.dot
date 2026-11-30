@@ -1,0 +1,67 @@
+digraph logfmt {
+  graph [bgcolor="white", fontname="Noto Sans CJK SC", fontsize=10,
+         ranksep=0.34, nodesep=0.25, pad=0.15, splines=spline];
+  node  [shape=plaintext, fontname="Noto Sans CJK SC", fontsize=10];
+  edge  [color="#3B3B3B", penwidth=1.2, arrowsize=0.75, fontname="Noto Sans CJK SC", fontsize=9];
+
+  hdr [label=<
+    <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#2F6DB5">
+      <TR><TD COLSPAN="4" BGCOLOR="#2F6DB5"><FONT COLOR="white"><B>LogHeader（12B）@ 文件偏移 0</B></FONT></TD></TR>
+      <TR>
+        <TD BGCOLOR="#E9F1FB"><B><FONT FACE="DejaVu Sans">magic</FONT></B><BR/><FONT POINT-SIZE="8.5">0x534B544C "SKTL"</FONT><BR/><FONT POINT-SIZE="8.5">4B @0</FONT></TD>
+        <TD BGCOLOR="#E9F1FB"><B><FONT FACE="DejaVu Sans">version</FONT></B><BR/><FONT POINT-SIZE="8.5">1</FONT><BR/><FONT POINT-SIZE="8.5">2B @4</FONT></TD>
+        <TD BGCOLOR="#E9F1FB"><B><FONT FACE="DejaVu Sans">record_size</FONT></B><BR/><FONT POINT-SIZE="8.5">72</FONT><BR/><FONT POINT-SIZE="8.5">2B @6</FONT></TD>
+        <TD BGCOLOR="#E9F1FB"><B><FONT FACE="DejaVu Sans">record_count</FONT></B><BR/><FONT POINT-SIZE="8.5">N</FONT><BR/><FONT POINT-SIZE="8.5">4B @8</FONT></TD>
+      </TR>
+    </TABLE>>];
+
+  rec [label=<
+    <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#2E7D4F">
+      <TR><TD COLSPAN="4" BGCOLOR="#2E7D4F"><FONT COLOR="white"><B>LogRecord #k（定长 72B）@ 文件偏移 12 + k × 72</B></FONT></TD></TR>
+      <TR>
+        <TD BGCOLOR="#EAF6EC"><B><FONT FACE="DejaVu Sans">ts_ms</FONT></B><BR/><FONT POINT-SIZE="8.5">记录时间戳</FONT><BR/><FONT POINT-SIZE="8.5">4B @0</FONT></TD>
+        <TD BGCOLOR="#EAF6EC"><B><FONT FACE="DejaVu Sans">msg_id</FONT></B><BR/><FONT POINT-SIZE="8.5">消息 ID（如 0x20）</FONT><BR/><FONT POINT-SIZE="8.5">2B @4</FONT></TD>
+        <TD BGCOLOR="#EAF6EC"><B><FONT FACE="DejaVu Sans">payload_len</FONT></B><BR/><FONT POINT-SIZE="8.5">实际载荷长度</FONT><BR/><FONT POINT-SIZE="8.5">2B @6</FONT></TD>
+        <TD BGCOLOR="#EAF6EC"><B><FONT FACE="DejaVu Sans">payload[64]</FONT></B><BR/><FONT POINT-SIZE="8.5">载荷原始字节</FONT><BR/><FONT POINT-SIZE="8.5">64B @8</FONT></TD>
+      </TR>
+    </TABLE>>];
+
+  dots [label=<……（共 N 条，追加写；也可按 72B 步进直接定位）……>, fontsize=9, fontcolor="#555555"];
+
+  recN [label=<
+    <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#2E7D4F">
+      <TR><TD COLSPAN="2" BGCOLOR="#EAF6EC"><B>LogRecord #N−1</B> @ 偏移 12 + (N−1) × 72</TD></TR>
+      <TR><TD COLSPAN="2" BGCOLOR="#EAF6EC"><FONT POINT-SIZE="8.5">同上层 4 个字段，固定 72B</FONT></TD></TR>
+    </TABLE>>];
+
+  idx [label=<
+    <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#B26A00">
+      <TR><TD COLSPAN="2" BGCOLOR="#B26A00"><FONT COLOR="white"><B>索引区 LogIndexEntry × M（8B / 项）@ 文件偏移 12 + N × 72</B></FONT></TD></TR>
+      <TR>
+        <TD BGCOLOR="#FFF3E0"><B><FONT FACE="DejaVu Sans">offset</FONT></B><BR/><FONT POINT-SIZE="8.5">记录文件偏移</FONT><BR/><FONT POINT-SIZE="8.5">4B @0</FONT></TD>
+        <TD BGCOLOR="#FFF3E0"><B><FONT FACE="DejaVu Sans">ts_ms</FONT></B><BR/><FONT POINT-SIZE="8.5">该记录时间戳</FONT><BR/><FONT POINT-SIZE="8.5">4B @4</FONT></TD>
+      </TR>
+    </TABLE>>];
+
+  /* 右侧旁注 */
+  note [shape=note, style="filled", fillcolor="#FFFDE7", color="#C9A227",
+        fontname="Noto Sans CJK SC", fontsize=9, margin="0.10,0.06", label=<
+    <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1" CELLPADDING="3">
+      <TR><TD ALIGN="LEFT"><B><FONT COLOR="#8A6D00">格式约定</FONT></B></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="8.5">· 所有多字节字段小端序（Little-Endian）</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="8.5">· 定长记录：偏移 = 12 + k × 72</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="8.5">· 每 64 条记录刷新一次索引</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="8.5">· LOG_INDEX_CAP = 1024 项</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="8.5">· 索引区起始 = 12 + N × 72</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="8.5">· 查询：索引二分 → 顺序读记录</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="8.5">· CSV 表头：ts_ms,msg_id,payload_hex</FONT></TD></TR>
+    </TABLE>>];
+
+  hdr -> rec [label=" 偏移 12"];
+  rec -> dots;
+  dots -> recN;
+  recN -> idx [label=" 记录之后"];
+
+  { rank=same; hdr; note; }
+  hdr -> note [style=dashed, color="#C9A227", constraint=false];
+}

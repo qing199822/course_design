@@ -1,0 +1,63 @@
+digraph ringbuf {
+  graph [bgcolor="white", fontname="Noto Sans CJK SC", fontsize=10,
+         ranksep=0.28, nodesep=0.10, pad=0.15, splines=spline];
+  node  [shape=box, style="filled", fillcolor="white", color="#90A4AE", penwidth=1.2,
+         fontname="Noto Sans CJK SC", fontsize=12, margin="0.02,0.02",
+         width=0.62, height=0.55, fixedsize=true];
+  edge  [color="#3B3B3B", penwidth=1.0, arrowsize=0.6, fontname="Noto Sans CJK SC", fontsize=9];
+
+  /* ================= （a）空 ================= */
+  subgraph cluster_a {
+    label=<<B>（a）空：head == tail</B><BR/><FONT POINT-SIZE="9">head = tail = 3，无字节可读；ring_buf_get() 返回 false</FONT>>;
+    fontname="Noto Sans CJK SC"; fontsize=10; color="#B0BEC5"; style="rounded,dashed";
+    a0 [label="0"]; a1 [label="1"]; a2 [label="2"];
+    a3 [label="3", fillcolor="#BBDEFB", color="#1565C0", penwidth=2.4, fontcolor="#0D47A1"];
+    a4 [label="4"]; a5 [label="5"]; a6 [label="6"]; a7 [label="7"];
+    { rank=same; a0; a1; a2; a3; a4; a5; a6; a7; }
+    a0 -> a1 -> a2 -> a3 -> a4 -> a5 -> a6 -> a7 [style=invis];
+  }
+
+  /* ================= （b）满（留一槽） ================= */
+  subgraph cluster_b {
+    label=<<B>（b）满：留一空槽</B><BR/><FONT POINT-SIZE="9">(head + 1) &amp; 1023 == tail；head = 5（空槽），tail = 6，占用 7 格</FONT>>;
+    fontname="Noto Sans CJK SC"; fontsize=10; color="#B0BEC5"; style="rounded,dashed";
+    b0 [label="0", fillcolor="#ECEFF1"]; b1 [label="1", fillcolor="#ECEFF1"];
+    b2 [label="2", fillcolor="#ECEFF1"]; b3 [label="3", fillcolor="#ECEFF1"];
+    b4 [label="4", fillcolor="#ECEFF1"]; b5 [label="5", fillcolor="#BBDEFB", color="#1565C0", penwidth=2.4, fontcolor="#0D47A1"];
+    b6 [label="6", fillcolor="#ECEFF1", color="#EF6C00", penwidth=2.4, fontcolor="#E65100"];
+    b7 [label="7", fillcolor="#ECEFF1"];
+    { rank=same; b0; b1; b2; b3; b4; b5; b6; b7; }
+    b0 -> b1 -> b2 -> b3 -> b4 -> b5 -> b6 -> b7 [style=invis];
+  }
+
+  /* ================= （c）回绕 ================= */
+  subgraph cluster_c {
+    label=<<B>（c）回绕：读指针越过末尾后回到 0</B><BR/><FONT POINT-SIZE="9">head = 1，tail = 5，占用 5/6/7/0 共 4 格；下一格 = (i + 1) &amp; 1023</FONT>>;
+    fontname="Noto Sans CJK SC"; fontsize=10; color="#B0BEC5"; style="rounded,dashed";
+    c0 [label="0", fillcolor="#ECEFF1"];
+    c1 [label="1", fillcolor="#BBDEFB", color="#1565C0", penwidth=2.4, fontcolor="#0D47A1"];
+    c2 [label="2"]; c3 [label="3"]; c4 [label="4"];
+    c5 [label="5", fillcolor="#ECEFF1", color="#EF6C00", penwidth=2.4, fontcolor="#E65100"];
+    c6 [label="6", fillcolor="#ECEFF1"]; c7 [label="7", fillcolor="#ECEFF1"];
+    { rank=same; c0; c1; c2; c3; c4; c5; c6; c7; }
+    c0 -> c1 -> c2 -> c3 -> c4 -> c5 -> c6 -> c7 [style=invis];
+  }
+
+  /* ================= 图例与公式 ================= */
+  legend [shape=note, style="filled", fillcolor="#FFFDE7", color="#C9A227",
+          fontname="Noto Sans CJK SC", fontsize=9, fixedsize=false, width=0, height=0,
+          margin="0.10,0.06", label=<
+   <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1" CELLPADDING="3">
+     <TR><TD ALIGN="LEFT"><B><FONT COLOR="#8A6D00">图例与位掩码取模公式</FONT></B></TD></TR>
+     <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">蓝框 = head（写指针，生产者只增 head）　橙框 = tail（读指针，消费者只增 tail）</FONT></TD></TR>
+     <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9">浅灰填充 = 已占用；白格 = 空闲 / 留一空槽（牺牲 1 字节区分空与满）</FONT></TD></TR>
+     <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9"><FONT FACE="DejaVu Sans">idx = i &amp; (RING_BUF_SIZE − 1) = i &amp; 1023　　RING_BUF_SIZE = 1024（2 的幂）</FONT></FONT></TD></TR>
+     <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="9"><FONT FACE="DejaVu Sans">空：head == tail　　满：(head + 1) &amp; 1023 == tail　　可用 = (head − tail) &amp; 1023</FONT></FONT></TD></TR>
+   </TABLE>>];
+
+  /* 让三个环形行依次排开、公式在图下方 */
+  a3 -> b3 [style=invis, weight=10];
+  b3 -> c3 [style=invis, weight=10];
+  c3 -> legend [style=invis, weight=10];
+  legend -> legend [style=invis];
+}

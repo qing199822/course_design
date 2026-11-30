@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>safety_monitor_gateway</name>
+  <version>1.0.0</version>
+  <description>宿舍与实验室多传感器串口安全监测网关</description>
+  <maintainer email="student@example.com">course-design</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>std_msgs</depend>
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

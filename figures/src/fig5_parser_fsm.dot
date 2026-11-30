@@ -1,0 +1,29 @@
+digraph fsm {
+  graph [rankdir=LR, bgcolor="white", fontname="Noto Sans CJK SC", fontsize=10,
+         ranksep=0.35, nodesep=0.30, pad=0.15, splines=spline];
+  node  [shape=box, style="rounded,filled", fillcolor="#FFF3E0", color="#B26A00",
+         penwidth=1.4, fontname="Noto Sans CJK SC", fontsize=11, margin="0.09,0.05"];
+  edge  [color="#3B3B3B", penwidth=1.1, arrowsize=0.7, fontname="Noto Sans CJK SC", fontsize=9];
+
+  start [shape=point, width=0.10, color="#3B3B3B"];
+
+  idle  [label=<<B>IDLE</B><BR/><FONT POINT-SIZE="9">等待帧头 0xA5</FONT><BR/><FONT POINT-SIZE="9">pos = 0</FONT>>];
+  hdr   [label=<<B>GOT_HEADER</B><BR/><FONT POINT-SIZE="9">已收 0xA5 + Len</FONT><BR/><FONT POINT-SIZE="9">待 CRC-8</FONT>>];
+  crc8  [label=<<B>GOT_CRC8</B><BR/><FONT POINT-SIZE="9">头部校验通过</FONT><BR/><FONT POINT-SIZE="9">收帧体 + CRC-16</FONT>>];
+
+  tmo [shape=note, style="filled,dashed", fillcolor="#FFFDE7", color="#C9A227",
+       fontsize=9, label=<<B><FONT COLOR="#8A6D00" POINT-SIZE="9">超时复位</FONT></B><BR/><FONT POINT-SIZE="8.5">SEASKY_RX_TIMEOUT_MS</FONT><BR/><FONT POINT-SIZE="8.5">= 100ms 无新字节</FONT><BR/><FONT POINT-SIZE="8.5">→ parser_reset()</FONT>>];
+
+  start -> idle;
+
+  idle -> hdr  [label=" 收到 0xA5"];
+  idle -> idle [label=" 非 0xA5 丢弃", fontcolor="#8A6D00", color="#B26A00", style=dashed];
+
+  hdr -> crc8 [label=" 累计 4B 且\n CRC-8 通过\n Len ≤ 200"];
+  hdr -> idle [constraint=false, label=" CRC-8 错\n 重同步", color="#B71C1C", fontcolor="#B71C1C"];
+
+  crc8 -> idle [constraint=false, label=" 帧体到齐\n CRC-16 通过\n 错则重同步", color="#2E7D32", fontcolor="#2E7D32"];
+
+  tmo -> idle [style=dashed, color="#C9A227", constraint=false, label=" 超时"];
+  { rank=same; idle; tmo; }
+}

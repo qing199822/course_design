@@ -1,0 +1,103 @@
+digraph arch {
+  graph [bgcolor="white", fontname="Noto Sans CJK SC", fontsize=12,
+         ranksep=0.38, nodesep=0.28, pad=0.18, splines=true];
+  node  [fontname="Noto Sans CJK SC", fontsize=12, margin="0.08,0.05"];
+  edge  [fontname="Noto Sans CJK SC", fontsize=10, color="#4A4A4A",
+         penwidth=1.3, arrowsize=0.8];
+
+  /* ---------- 第 5 层 应用层 ---------- */
+  L5 [shape=box, style="rounded,filled", fillcolor="#E9F1FB", color="#2F6DB5", penwidth=1.7,
+    label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="4" CELLPADDING="3" COLOR="#8AA9CC">
+      <TR><TD COLSPAN="3" ALIGN="LEFT" BGCOLOR="#2F6DB5" COLOR="#2F6DB5">
+          <FONT COLOR="white"><B>第 5 层 应用层</B></FONT></TD></TR>
+      <TR>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans">app.c</FONT></B><BR/><FONT POINT-SIZE="9">组装 / 主循环</FONT></TD>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans">main.c</FONT></B><BR/><FONT POINT-SIZE="9">CLI 子命令</FONT></TD>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans">tests/</FONT></B><BR/><FONT POINT-SIZE="9">单元测试</FONT></TD>
+      </TR>
+    </TABLE>>];
+
+  /* ---------- 第 4 层 数据管理层 ---------- */
+  L4 [shape=box, style="rounded,filled", fillcolor="#EAF6EC", color="#2E7D4F", penwidth=1.7,
+    label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="4" CELLPADDING="3" COLOR="#7FB38F">
+      <TR><TD COLSPAN="4" ALIGN="LEFT" BGCOLOR="#2E7D4F" COLOR="#2E7D4F">
+          <FONT COLOR="white"><B>第 4 层 数据管理层</B></FONT></TD></TR>
+      <TR>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">dispatch.c</FONT></B><BR/><FONT POINT-SIZE="9">表驱动分发</FONT></TD>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">device_registry.c</FONT></B><BR/><FONT POINT-SIZE="9">哈希表 64 桶</FONT></TD>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">telemetry_history.c</FONT></B><BR/><FONT POINT-SIZE="9">环形历史 4096</FONT></TD>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">stats.c</FONT></B><BR/><FONT POINT-SIZE="9">窗口统计 256</FONT></TD>
+      </TR>
+      <TR>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">alarm_engine.c</FONT></B><BR/><FONT POINT-SIZE="9">规则 / 告警记录</FONT></TD>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">command_queue.c</FONT></B><BR/><FONT POINT-SIZE="9">FIFO + 优先级堆</FONT></TD>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">log_store.c</FONT></B><BR/><FONT POINT-SIZE="9">二进制日志 / 索引</FONT></TD>
+        <TD BGCOLOR="#EAF6EC" COLOR="#7FB38F"><FONT POINT-SIZE="9">共 7 个模块</FONT></TD>
+      </TR>
+    </TABLE>>];
+
+  /* ---------- 第 3 层 协议层 ---------- */
+  L3 [shape=box, style="rounded,filled", fillcolor="#FFF3E0", color="#B26A00", penwidth=1.7,
+    label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="4" CELLPADDING="3" COLOR="#D3A878">
+      <TR><TD COLSPAN="3" ALIGN="LEFT" BGCOLOR="#B26A00" COLOR="#B26A00">
+          <FONT COLOR="white"><B>第 3 层 协议层</B></FONT></TD></TR>
+      <TR>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">protocol.c</FONT></B><BR/><FONT POINT-SIZE="9">帧常量 / 消息 ID / pack·unpack</FONT></TD>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">crc.c</FONT></B><BR/><FONT POINT-SIZE="9">CRC-8 / CRC-16 查表</FONT></TD>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">parser.c</FONT></B><BR/><FONT POINT-SIZE="9">解帧 FSM / 重同步 / 超时</FONT></TD>
+      </TR>
+    </TABLE>>];
+
+  /* ---------- 第 2 层 链路层 ---------- */
+  L2 [shape=box, style="rounded,filled", fillcolor="#F3EAF8", color="#6A3D9A", penwidth=1.7,
+    label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="4" CELLPADDING="3" COLOR="#B99CCF">
+      <TR><TD COLSPAN="2" ALIGN="LEFT" BGCOLOR="#6A3D9A" COLOR="#6A3D9A">
+          <FONT COLOR="white"><B>第 2 层 链路层</B></FONT></TD></TR>
+      <TR>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">ringbuf.c</FONT></B><BR/><FONT POINT-SIZE="9">SPSC 环形缓冲 1024B</FONT></TD>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">sim_source.c</FONT></B><BR/><FONT POINT-SIZE="9">回放文件 / 模拟源</FONT></TD>
+      </TR>
+    </TABLE>>];
+
+  /* ---------- 第 1 层 基础设施层 ---------- */
+  L1 [shape=box, style="rounded,filled", fillcolor="#ECEFF1", color="#455A64", penwidth=1.7,
+    label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="4" CELLPADDING="3" COLOR="#9FB0B8">
+      <TR><TD COLSPAN="3" ALIGN="LEFT" BGCOLOR="#455A64" COLOR="#455A64">
+          <FONT COLOR="white"><B>第 1 层 基础设施层</B></FONT></TD></TR>
+      <TR>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">common.h</FONT></B><BR/><FONT POINT-SIZE="9">小端读写 / 时间 / 日志宏</FONT></TD>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">hal_host.c</FONT></B><BR/><FONT POINT-SIZE="9">tick / 发送 / 临界区</FONT></TD>
+        <TD BGCOLOR="white"><B><FONT FACE="DejaVu Sans" POINT-SIZE="11">mem_pool.c</FONT></B><BR/><FONT POINT-SIZE="9">定长块内存池</FONT></TD>
+      </TR>
+    </TABLE>>];
+
+  /* ---------- 右侧：复用说明（虚线框，位于链路层右侧） ---------- */
+  REUSE [shape=box, style="dashed,rounded,filled", fillcolor="#FFFDE7", color="#C9A227",
+         penwidth=1.4, fontsize=10,
+    label=<
+    <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="1" CELLPADDING="2">
+      <TR><TD ALIGN="LEFT"><B><FONT COLOR="#8A6D00" POINT-SIZE="11">复用本地项目</FONT></B></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans" POINT-SIZE="9">docs/mcu_reference/</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">· Seasky 协议栈</TD></TR>
+      <TR><TD ALIGN="LEFT">· CRC-8 / CRC-16 查表</TD></TR>
+      <TR><TD ALIGN="LEFT">· SPSC 环形缓冲</TD></TR>
+      <TR><TD ALIGN="LEFT">· 上位机 SDK 交叉验证</TD></TR>
+    </TABLE>>];
+
+  /* ---------- 垂直堆叠：向下箭头表示调用方向 ---------- */
+  L5 -> L4 [label=" 调用接口", weight=10];
+  L4 -> L3 [label=" unpack", weight=10];
+  L3 -> L2 [label=" 取字节", weight=10];
+  L2 -> L1 [label=" HAL", weight=10];
+
+  /* 复用框与链路层同高，置于右侧 */
+  { rank=same; L2; REUSE; }
+  REUSE -> L2 [style=dashed, color="#C9A227", label=" 复用 ", fontcolor="#8A6D00",
+               arrowsize=0.7, constraint=false];
+  REUSE -> L3 [style=dashed, color="#C9A227", arrowsize=0.7, constraint=false];
+}

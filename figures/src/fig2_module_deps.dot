@@ -1,0 +1,76 @@
+digraph deps {
+  graph [rankdir=LR, bgcolor="white", fontname="Noto Sans CJK SC", fontsize=10,
+         ranksep=0.12, nodesep=0.11, pad=0.05, splines=spline];
+  node  [shape=box, style="rounded,filled", fillcolor="#EAF2FB", color="#2F6DB5",
+         penwidth=1.2, fontname="Noto Sans CJK SC", fontsize=9.5, margin="0.045,0.028"];
+  edge  [color="#3B3B3B", penwidth=1.0, arrowsize=0.6, fontname="Noto Sans CJK SC", fontsize=9];
+
+  /* ===== C0 入口 ===== */
+  main  [label=<<B>main.c</B><BR/><FONT POINT-SIZE="9">CLI 子命令</FONT>>, fillcolor="#D8E8FB"];
+
+  /* ===== C1 应用层 ===== */
+  app   [label=<<B>app.c</B><BR/><FONT POINT-SIZE="9">组装/主循环</FONT>>, fillcolor="#D8E8FB"];
+  tests [label=<<B>tests/</B><BR/><FONT POINT-SIZE="9">单元测试</FONT>>,
+         style="rounded,dashed,filled", fillcolor="#FFFDE7", color="#8A6D00"];
+
+  /* ===== C2 数据管理 + 解帧 + HAL ===== */
+  dispatch [label=<<B>dispatch</B><BR/><FONT POINT-SIZE="9">表驱动分发</FONT>>, fillcolor="#E7F5EA", color="#2E7D4F"];
+  parser   [label=<<B>parser</B><BR/><FONT POINT-SIZE="9">解帧 FSM</FONT>>, fillcolor="#FFF3E0", color="#B26A00"];
+  cmdq     [label=<<B>command_queue</B><BR/><FONT POINT-SIZE="9">FIFO + 堆</FONT>>, fillcolor="#E7F5EA", color="#2E7D4F"];
+  logst    [label=<<B>log_store</B><BR/><FONT POINT-SIZE="9">日志 + 索引</FONT>>, fillcolor="#E7F5EA", color="#2E7D4F"];
+  stats    [label=<<B>stats</B><BR/><FONT POINT-SIZE="9">窗口统计</FONT>>, fillcolor="#E7F5EA", color="#2E7D4F"];
+  alarm    [label=<<B>alarm_engine</B><BR/><FONT POINT-SIZE="9">规则/告警</FONT>>, fillcolor="#E7F5EA", color="#2E7D4F"];
+  hal      [label=<<B>hal_host</B><BR/><FONT POINT-SIZE="9">tick/发送</FONT>>, fillcolor="#ECEFF1", color="#455A64"];
+
+  /* ===== C3 注册表/历史/协议/链路/内存池 ===== */
+  reg      [label=<<B>device_registry</B><BR/><FONT POINT-SIZE="9">哈希表 64 桶</FONT>>, fillcolor="#E7F5EA", color="#2E7D4F"];
+  hist     [label=<<B>telemetry_history</B><BR/><FONT POINT-SIZE="9">环形历史 4096</FONT>>, fillcolor="#E7F5EA", color="#2E7D4F"];
+  protocol [label=<<B>protocol</B><BR/><FONT POINT-SIZE="9">帧格式/unpack</FONT>>, fillcolor="#FFF3E0", color="#B26A00"];
+  crc      [label=<<B>crc</B><BR/><FONT POINT-SIZE="9">CRC-8/CRC-16</FONT>>, fillcolor="#FFF3E0", color="#B26A00"];
+  ringbuf  [label=<<B>ringbuf</B><BR/><FONT POINT-SIZE="9">SPSC 1024B</FONT>>, fillcolor="#F3EAF8", color="#6A3D9A"];
+  pool     [label=<<B>mem_pool</B><BR/><FONT POINT-SIZE="9">定长块内存池</FONT>>, fillcolor="#ECEFF1", color="#455A64"];
+
+  /* ===== C4 公共基础 ===== */
+  common   [label=<<B>common.h</B><BR/><FONT POINT-SIZE="9">小端/日志宏</FONT>>, fillcolor="#ECEFF1", color="#455A64"];
+
+  /* ===== 固定 5 列（左 → 右为调用/依赖方向） ===== */
+  { rank=same; main; }
+  { rank=same; app; tests; }
+  { rank=same; dispatch; parser; cmdq; logst; stats; alarm; hal; }
+  { rank=same; reg; hist; protocol; crc; ringbuf; pool; }
+  { rank=same; common; }
+
+  /* ===== 应用层 → 数据管理（相邻列） ===== */
+  main -> app;
+  app -> dispatch;
+  app -> parser;
+  app -> cmdq;
+  app -> logst;
+  app -> stats;
+  app -> alarm;
+  app -> hal;
+
+  /* ===== 数据管理 → 注册表/历史/协议 ===== */
+  dispatch -> reg;
+  dispatch -> hist;
+  dispatch -> protocol [style=dashed, color="#B26A00", fontcolor="#8A4B00", label=" unpack"];
+
+  parser -> protocol;
+  parser -> crc;
+  parser -> ringbuf;
+
+  cmdq -> pool;
+
+  /* ===== 协议/链路 → common.h（相邻列） ===== */
+  protocol -> common;
+  crc -> common;
+  ringbuf -> common;
+
+  /* ===== tests 虚线 ===== */
+  tests -> dispatch [constraint=false, style=dashed, color="#8A6D00"];
+  tests -> parser   [constraint=false, style=dashed, color="#8A6D00"];
+
+  /* ===== 反向帧回调（同列短边） ===== */
+  parser -> dispatch [constraint=false, style=dashed, color="#B26A00",
+                      fontcolor="#8A4B00", label=" 帧回调"];
+}

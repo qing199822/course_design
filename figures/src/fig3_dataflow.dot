@@ -1,0 +1,64 @@
+digraph dataflow {
+  graph [rankdir=LR, bgcolor="white", fontname="Noto Sans CJK SC", fontsize=9.5,
+         ranksep=0.075, nodesep=0.10, pad=0.02, splines=spline];
+  node  [shape=box, style="rounded,filled", fillcolor="#EAF2FB", color="#2F6DB5",
+         penwidth=1.2, fontname="Noto Sans CJK SC", fontsize=9.5, margin="0.035,0.022"];
+  edge  [color="#3B3B3B", penwidth=1.0, arrowsize=0.6, fontname="Noto Sans CJK SC", fontsize=9];
+
+  /* ===== C0 数据源 ===== */
+  src [label=<<B>数据源</B><BR/><FONT POINT-SIZE="9">下位机字节流</FONT><BR/><FONT POINT-SIZE="9">回放/模拟源</FONT><BR/><FONT POINT-SIZE="9">115200 8N1</FONT>>,
+       fillcolor="#E3F2FD"];
+
+  /* ===== C1 环形缓冲 ===== */
+  rb  [label=<<B><FONT FACE="DejaVu Sans">ringbuf.c</FONT></B><BR/><FONT POINT-SIZE="9">SPSC</FONT><BR/><FONT POINT-SIZE="9">环形缓冲</FONT><BR/><FONT POINT-SIZE="9" FACE="DejaVu Sans">RING_BUF_SIZE</FONT><BR/><FONT POINT-SIZE="9" FACE="DejaVu Sans">= 1024</FONT>>,
+       fillcolor="#F3EAF8", color="#6A3D9A"];
+
+  /* ===== C2 解帧状态机 + 错误计数旁注 ===== */
+  parser [label=<<B><FONT FACE="DejaVu Sans">parser.c</FONT></B><BR/><FONT POINT-SIZE="9">解帧 FSM</FONT><BR/><FONT POINT-SIZE="9">帧头→长度</FONT><BR/><FONT POINT-SIZE="9">→CRC-8→帧体</FONT><BR/><FONT POINT-SIZE="9">→CRC-16</FONT>>,
+          fillcolor="#FFF3E0", color="#B26A00"];
+  errnote [shape=note, style="filled,dashed", fillcolor="#FFFDE7", color="#C9A227",
+    fontname="Noto Sans CJK SC", fontsize=9, margin="0.04,0.03",
+    label=<<B><FONT COLOR="#8A6D00" POINT-SIZE="9">错误计数回环</FONT></B><BR/><FONT POINT-SIZE="9">CRC-8/16 错</FONT><BR/><FONT POINT-SIZE="9">超长/重同步</FONT><BR/><FONT POINT-SIZE="9">溢出/超时</FONT>>];
+
+  /* ===== C3 消息分发 ===== */
+  dispatch [label=<<B><FONT FACE="DejaVu Sans">dispatch.c</FONT></B><BR/><FONT POINT-SIZE="9">按 MsgID</FONT><BR/><FONT POINT-SIZE="9">分发/unpack</FONT>>,
+            fillcolor="#E7F5EA", color="#2E7D4F"];
+
+  /* ===== C4 数据管理层 ===== */
+  reg   [label=<<B>① 设备注册表</B><BR/><FONT POINT-SIZE="9" FACE="DejaVu Sans">device_registry</FONT>>, fillcolor="#E7F5EA", color="#2E7D4F"];
+  hist  [label=<<B>② 遥测历史</B><BR/><FONT POINT-SIZE="9" FACE="DejaVu Sans">telemetry_history</FONT>>, fillcolor="#E7F5EA", color="#2E7D4F"];
+  stats [label=<<B>③ 窗口统计</B><BR/><FONT POINT-SIZE="9" FACE="DejaVu Sans">stats</FONT>>, fillcolor="#E7F5EA", color="#2E7D4F"];
+  alarm [label=<<B>④ 告警评估</B><BR/><FONT POINT-SIZE="9" FACE="DejaVu Sans">alarm_engine</FONT>>, fillcolor="#E7F5EA", color="#2E7D4F"];
+  logst [label=<<B>⑤ 写日志</B><BR/><FONT POINT-SIZE="9" FACE="DejaVu Sans">log_store</FONT><BR/><FONT POINT-SIZE="9">→ telemetry.log</FONT>>, fillcolor="#E7F5EA", color="#2E7D4F"];
+
+  /* ===== C5 输出 ===== */
+  term    [label=<<B>终端摘要</B><BR/><FONT POINT-SIZE="9">帧数/错误</FONT><BR/><FONT POINT-SIZE="9">告警摘要</FONT>>, fillcolor="#F1F8E9"];
+  csv     [label=<<B>CSV 导出</B><BR/><FONT POINT-SIZE="9" FACE="DejaVu Sans">export.csv</FONT>>, fillcolor="#F1F8E9"];
+  alarmout[label=<<B>告警输出</B><BR/><FONT POINT-SIZE="9">按等级/时间</FONT>>, fillcolor="#F1F8E9"];
+
+  /* ===== 6 列（主链从左到右） ===== */
+  { rank=same; src; }
+  { rank=same; rb; }
+  { rank=same; parser; errnote; }
+  { rank=same; dispatch; }
+  { rank=same; reg; hist; stats; alarm; logst; }
+  { rank=same; term; csv; alarmout; }
+
+  /* ===== 主数据流 ===== */
+  src -> rb;
+  rb -> parser;
+  parser -> dispatch;
+  dispatch -> reg;
+  dispatch -> hist;
+  dispatch -> stats;
+  dispatch -> alarm;
+  dispatch -> logst;
+
+  stats -> term;
+  alarm -> alarmout;
+  logst -> csv;
+
+  /* ===== 错误计数回环旁注（贴着 parser） ===== */
+  parser -> errnote [style=dashed, color="#C9A227"];
+  rb -> errnote [style=dashed, color="#C9A227", constraint=false];
+}

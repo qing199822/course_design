@@ -1,0 +1,63 @@
+digraph mainflow {
+  graph [bgcolor="white", fontname="Noto Sans CJK SC", fontsize=10,
+         ranksep=0.24, nodesep=0.88, pad=0.15, splines=spline];
+  node  [shape=box, style="rounded,filled", fillcolor="#EAF2FB", color="#2F6DB5",
+         penwidth=1.2, fontname="Noto Sans CJK SC", fontsize=10, margin="0.08,0.05"];
+  edge  [color="#3B3B3B", penwidth=1.1, arrowsize=0.7, fontname="Noto Sans CJK SC", fontsize=9];
+
+  start [shape=box, style="rounded,filled", fillcolor="#C8E6C9", color="#2E7D32",
+         label=<<B>开始</B>>];
+  end   [shape=box, style="rounded,filled", fillcolor="#FFCDD2", color="#B71C1C",
+         label=<<B>结束</B>>];
+
+  parse [label=<<B>解析子命令</B><BR/><FONT POINT-SIZE="9" FACE="DejaVu Sans">replay / generate / stats / export / selftest / help</FONT>>];
+
+  init  [label=<<B><FONT FACE="DejaVu Sans">app_init()</FONT> 初始化</B><BR/><FONT POINT-SIZE="9">初始化 ringbuf / parser / registry / history</FONT><BR/><FONT POINT-SIZE="9">stats / alarm / cmdq / log / mem_pool</FONT><BR/><FONT POINT-SIZE="9">打开回放与日志，注册告警规则，</FONT><BR/><FONT POINT-SIZE="9">parser 帧回调指向 dispatch</FONT>>];
+
+  dec1 [shape=diamond, style="filled", fillcolor="#FFF3E0", color="#B26A00", penwidth=1.3,
+        label=<<B>数据来源？</B>>];
+
+  replay [label=<<B>replay 回放</B><BR/><FONT POINT-SIZE="9">批量灌入回放字节</FONT><BR/><FONT POINT-SIZE="9">写入 ringbuf</FONT>>];
+  gen    [label=<<B>generate 生成</B><BR/><FONT POINT-SIZE="9">按毫秒节拍生成字节</FONT><BR/><FONT POINT-SIZE="9">（固定种子模拟源）</FONT>>];
+
+  proc [label=<<B><FONT FACE="DejaVu Sans">parser_process()</FONT></B><BR/><FONT POINT-SIZE="9">取字节 → 解帧 FSM → 帧回调</FONT><BR/><FONT POINT-SIZE="9">CRC-8 / CRC-16 校验、重同步、100ms 超时</FONT>>];
+
+  tick [label=<<B><FONT FACE="DejaVu Sans">app_tick()</FONT></B><BR/><FONT POINT-SIZE="9">打印帧统计与错误统计</FONT><BR/><FONT POINT-SIZE="9">告警摘要 / 指令出队组帧下发</FONT>>];
+
+  dec2 [shape=diamond, style="filled", fillcolor="#FFF3E0", color="#B26A00", penwidth=1.3,
+        label=<<B>回放结束？</B><BR/><B>或收到 ctrl-c？</B>>];
+
+  down [label=<<B><FONT FACE="DejaVu Sans">app_shutdown()</FONT></B><BR/><FONT POINT-SIZE="9">flush 日志、重建索引</FONT><BR/><FONT POINT-SIZE="9">打印最终统计，返回退出码</FONT>>];
+
+  /* 旁注：虚线框 */
+  n_init [shape=note, style="filled,dashed", fillcolor="#FFFDE7", color="#C9A227",
+          fontsize=9, label=<<B><FONT COLOR="#8A6D00">初始化失败处理</FONT></B><BR/><FONT POINT-SIZE="8.5">任一模块 init 失败</FONT><BR/><FONT POINT-SIZE="8.5">→ 打印错误并返回非 0</FONT>>];
+  n_exit [shape=note, style="filled,dashed", fillcolor="#FFFDE7", color="#C9A227",
+          fontsize=9, label=<<B><FONT COLOR="#8A6D00">退出条件</FONT></B><BR/><FONT POINT-SIZE="8.5">回放文件读到 EOF</FONT><BR/><FONT POINT-SIZE="8.5">或收到 ctrl-c / quit</FONT>>];
+
+  start -> parse;
+  parse -> init;
+  init -> dec1;
+
+  dec1 -> replay [label=" replay"];
+  dec1 -> gen    [label=" generate"];
+  { rank=same; replay; gen; }
+
+  replay -> proc;
+  gen -> proc;
+
+  proc -> tick;
+  tick -> dec2;
+
+  dec2 -> down [label=" 是"];
+  down -> end;
+
+  /* 旁注位置固定在右侧 */
+  { rank=same; init; n_init; }
+  { rank=same; dec2; n_exit; }
+  init -> n_init [style=dashed, color="#C9A227", constraint=false];
+  dec2 -> n_exit [style=dashed, color="#C9A227", constraint=false];
+
+  dec2 -> dec1 [label=" 否（继续下一轮）", style=dashed, color="#B26A00",
+               fontcolor="#8A4B00", constraint=false];
+}
